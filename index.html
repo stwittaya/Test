@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Sales Workspace</title>
+    <style>
+        :root {
+            --bg-primary: #121212;
+            --bg-secondary: #1e1e1e;
+            --bg-card: #252526;
+            --text-primary: #ffffff;
+            --text-secondary: #aaaaaa;
+            --accent-green: #2ecc71;
+            --chart-blue: #1f618d; 
+            --chart-orange: #e67e22;
+            --border-color: #333333;
+            --tab-active: #3498db;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .workspace-container {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        header {
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        header h1 { font-size: 1.8rem; font-weight: 600; }
+        header p { color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem; }
+
+        /* Navigation Tabs Control Bar */
+        .tab-navigation {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            background-color: var(--bg-secondary);
+            padding: 0.4rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            width: fit-content;
+        }
+
+        .tab-button {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.6rem 1.2rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .tab-button:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-button.active {
+            color: var(--text-primary);
+            background-color: var(--tab-active);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* Dashboard Page Management */
+        .dashboard-page {
+            display: none;
+        }
+
+        .dashboard-page.active {
+            display: block;
+        }
+
+        /* Shared Dashboard layout rules */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .card .title { font-size: 0.85rem; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 0.5rem; }
+        .card .value { font-size: 1.8rem; font-weight: 700; }
+        .card .subtext { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem; }
+        .card .subtext.positive { color: var(--accent-green); }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            align-items: start; /* Prevents heights from forcing weird stretching */
+        }
+
+        @media (max-width: 900px) {
+            .content-grid { grid-template-columns: 1fr; }
+        }
+
+        .chart-container {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            min-height: 385px; /* Aligns visually with the full height table */
+        }
+
+        .chart-title { font-size: 1rem; font-weight: 600; margin-bottom: 1.5rem; text-align: center; }
+
+        .graph-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            height: 280px;
+            position: relative;
+            border-bottom: 2px solid var(--border-color);
+            padding-top: 20px;
+        }
+
+        .target-line-overlay {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 39.1%; 
+            border-top: 3px solid var(--chart-orange);
+            z-index: 3;
+        }
+
+        .bar-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            height: 100%;
+            justify-content: flex-end;
+            z-index: 2;
+        }
+
+        .bar-graphic {
+            width: 55%;
+            max-width: 34px;
+            background-color: var(--chart-blue);
+            border-radius: 2px 2px 0 0;
+            position: relative;
+            transition: filter 0.15s ease;
+        }
+
+        .bar-column:hover .bar-graphic {
+            filter: brightness(1.2);
+        }
+
+        .bar-graphic::after {
+            content: attr(data-popup);
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #000000;
+            color: #ffffff;
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.15s ease;
+            border: 1px solid #444;
+            z-index: 4;
+        }
+
+        .bar-column:hover .bar-graphic::after { opacity: 1; }
+        .x-axis-label { margin-top: 8px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500; }
+
+        .chart-legend { display: flex; justify-content: center; gap: 1.5rem; margin-top: 1rem; font-size: 0.8rem; color: var(--text-secondary); }
+        .legend-item { display: flex; align-items: center; gap: 0.5rem; }
+        .legend-color-blue { width: 16px; height: 12px; background-color: var(--chart-blue); border-radius: 2px; }
+        .legend-color-orange { width: 16px; height: 3px; background-color: var(--chart-orange); }
+
+        /* FIXED: Removed max-height and overflow-y to eliminate the scrollbar */
+        .table-container { 
+            background-color: var(--bg-card); 
+            border: 1px solid var(--border-color); 
+            border-radius: 8px; 
+            padding: 1.25rem; 
+        }
+        
+        .table-container h3 { font-size: 1rem; margin-bottom: 1rem; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 0.58rem 0.5rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { color: var(--text-secondary); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+        td.numeric { text-align: right; }
+        tr:last-child td { border-bottom: none; } /* Clean look for the final row */
+    </style>
+</head>
+<body>
+
+<div class="workspace-container">
+    <header>
+        <h1>Performance Intelligence Workspace</h1>
+        <p>Interactive tracking environment for team operations</p>
+    </header>
+
+    <!-- Switcher Controls -->
+    <div class="tab-navigation">
+        <button class="tab-button active" onclick="switchDashboard('dashboard1', this)">Monthly FY25 Results</button>
+        <button class="tab-button" onclick="switchDashboard('dashboard2', this)">Quarterly Overview</button>
+    </div>
+
+    <!-- ================= DASHBOARD PAGE 1 ================= -->
+    <div id="dashboard1" class="dashboard-page active">
+        <div class="metrics-grid">
+            <div class="card"><div class="title">Total Actual Revenue</div><div class="value">$2,248,399.88</div><div class="subtext positive">▲ 12.4% above target</div></div>
+            <div class="card"><div class="title">Annual Target</div><div class="value">$2,000,000.04</div><div class="subtext">Fixed baseline of $166,666.67 / mo</div></div>
+            <div class="card"><div class="title">Goal Success Rate</div><div class="value">5 / 12 Months</div><div class="subtext">Months target was achieved</div></div>
+        </div>
+
+        <div class="content-grid">
+            <div class="chart-container">
+                <div class="chart-title">FY25 Results Breakdown</div>
+                <div class="graph-wrapper">
+                    <div class="target-line-overlay"></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 18.78%;" data-popup="Apr: $80,078.51"></div><div class="x-axis-label">Apr</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 22.08%;" data-popup="May: $94,157.78"></div><div class="x-axis-label">May</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 44.29%;" data-popup="Jun: $188,872.68"></div><div class="x-axis-label">Jun</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 18.40%;" data-popup="Jul: $78,455.99"></div><div class="x-axis-label">Jul</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 100.00%;" data-popup="Aug: $426,456.74"></div><div class="x-axis-label">Aug</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 31.68%;" data-popup="Sep: $135,081.40"></div><div class="x-axis-label">Sep</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 56.15%;" data-popup="Oct: $239,444.49"></div><div class="x-axis-label">Oct</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 97.63%;" data-popup="Nov: $416,359.80"></div><div class="x-axis-label">Nov</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 23.50%;" data-popup="Dec: $100,202.00"></div><div class="x-axis-label">Dec</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 29.31%;" data-popup="Jan: $125,005.19"></div><div class="x-axis-label">Jan</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 38.23%;" data-popup="Feb: $163,043.56"></div><div class="x-axis-label">Feb</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 51.75%;" data-popup="Mar: $220,697.73"></div><div class="x-axis-label">Mar</div></div>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item"><div class="legend-color-blue"></div><span>Sum of Equipment Cost</span></div>
+                    <div class="legend-item"><div class="legend-color-orange"></div><span>Target ($166.7k)</span></div>
+                </div>
+            </div>
+
+            <!-- FIXED: Disables rolling scroll limits so table flows fully down the container card -->
+            <div class="table-container">
+                <h3>Monthly Breakdown</h3>
+                <table>
+                    <thead><tr><th>Month</th><th class="numeric">Actual</th></tr></thead>
+                    <tbody>
+                        <tr><td>Apr</td><td class="numeric">$80,078.51</td></tr>
+                        <tr><td>May</td><td class="numeric">$94,157.78</td></tr>
+                        <tr><td>Jun</td><td class="numeric">$188,872.68</td></tr>
+                        <tr><td>Jul</td><td class="numeric">$78,455.99</td></tr>
+                        <tr><td>Aug</td><td class="numeric">$426,456.74</td></tr>
+                        <tr><td>Sep</td><td class="numeric">$135,081.40</td></tr>
+                        <tr><td>Oct</td><td class="numeric">$239,444.49</td></tr>
+                        <tr><td>Nov</td><td class="numeric">$416,359.80</td></tr>
+                        <tr><td>Dec</td><td class="numeric">$100,202.00</td></tr>
+                        <tr><td>Jan</td><td class="numeric">$125,005.19</td></tr>
+                        <tr><td>Feb</td><td class="numeric">$163,043.56</td></tr>
+                        <tr><td>Mar</td><td class="numeric">$220,697.73</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= DASHBOARD PAGE 2 ================= -->
+    <div id="dashboard2" class="dashboard-page">
+        <div class="metrics-grid">
+            <div class="card"><div class="title">Q1 Revenue Total</div><div class="value">$363,108.97</div><div class="subtext">Apr - Jun Block</div></div>
+            <div class="card"><div class="title">Q2 Revenue Total</div><div class="value">$639,994.13</div><div class="subtext">Jul - Sep Block</div></div>
+            <div class="card"><div class="title">Q3 Revenue Total</div><div class="value">$756,006.29</div><div class="subtext positive">▲ Peak Performance Window</div></div>
+            <div class="card"><div class="title">Q4 Revenue Total</div><div class="value">$508,746.48</div><div class="subtext">Jan - Mar Block</div></div>
+        </div>
+
+        <div class="content-grid">
+            <div class="chart-container">
+                <div class="chart-title">Quarterly Trends</div>
+                <div class="graph-wrapper">
+                    <div class="target-line-overlay" style="bottom: 66.0%;"></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 48.0%; background-color: #2980b9;" data-popup="Q1 Total: $363.1k"></div><div class="x-axis-label">Q1</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 84.6%; background-color: #2980b9;" data-popup="Q2 Total: $640.0k"></div><div class="x-axis-label">Q2</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 100.0%; background-color: #2980b9;" data-popup="Q3 Total: $756.0k"></div><div class="x-axis-label">Q3</div></div>
+                    <div class="bar-column"><div class="bar-graphic" style="height: 67.2%; background-color: #2980b9;" data-popup="Q4 Total: $508.7k"></div><div class="x-axis-label">Q4</div></div>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item"><div class="legend-color-blue" style="background-color: #2980b9;"></div><span>Quarterly Totals</span></div>
+                    <div class="legend-item"><div class="legend-color-orange"></div><span>Target Threshold</span></div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <h3>Quarterly Breakdown</h3>
+                <table>
+                    <thead><tr><th>Quarter</th><th class="numeric">Sum Total</th></tr></thead>
+                    <tbody>
+                        <tr><td>Quarter 1</td><td class="numeric">$363,108.97</td></tr>
+                        <tr><td>Quarter 2</td><td class="numeric">$639,994.13</td></tr>
+                        <tr><td>Quarter 3</td><td class="numeric">$756,006.29</td></tr>
+                        <tr><td>Quarter 4</td><td class="numeric">$508,746.48</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function switchDashboard(pageId, buttonElement) {
+        const pages = document.querySelectorAll('.dashboard-page');
+        for (let i = 0; i < pages.length; i++) {
+            pages[i].classList.remove('active');
+        }
+
+        const buttons = document.querySelectorAll('.tab-button');
+        for (let i = 0; i < buttons.length; i++) {
+            buttons[i].classList.remove('active');
+        }
+
+        document.getElementById(pageId).classList.add('active');
+        buttonElement.classList.add('active');
+    }
+</script>
+
+</body>
+</html>
